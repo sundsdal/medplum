@@ -74,6 +74,10 @@ describe('External auth', () => {
     await shutdownApp();
   });
 
+  beforeEach(() => {
+    fetchMock.mockReset();
+  });
+
   test('Not a JWT', async () => {
     const res = await request(app).get(`/oauth2/userinfo`).set('Authorization', 'Bearer opaque_string');
     expect(res).toHaveStatus(401);
@@ -220,9 +224,7 @@ describe('External auth', () => {
     const first = await createTestProject({ withClient: true, client: { identityProvider } });
     const second = await createTestProject({ withClient: true, client: { identityProvider } });
     await withExternalAuthProviders(undefined, async () => {
-      fetchMock
-        .mockImplementationOnce(() => mockFetchJson({ keys: [publicJwk] }))
-        .mockImplementationOnce(() => mockFetchJson({ keys: [publicJwk] }));
+      fetchMock.mockImplementationOnce(() => mockFetchJson({ keys: [publicJwk] }));
 
       const jwt = await new SignJWT({ nonce: randomUUID() })
         .setProtectedHeader({ alg: 'ES256' })
@@ -242,6 +244,7 @@ describe('External auth', () => {
       expect(firstResponse.body.sub).toBe(first.client.id);
       expect(secondResponse).toHaveStatus(200);
       expect(secondResponse.body.sub).toBe(second.client.id);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -288,18 +291,24 @@ describe('External auth', () => {
       client: {
         identityProvider: {
           issuer: 'https://external-auth.example.com',
-          userInfoUrl: 'https://external-auth.example.com/oauth2/userinfo',
+          jwksUrl: 'https://external-auth.example.com/.well-known/jwks.json',
+          audience: 'https://api.example.com',
         },
       },
     });
     fetchMock.mockImplementationOnce(() => mockFetchJson({ ok: true }));
 
-    const jwt = createFakeJwt({ iss: 'https://external-auth.example.com', nonce: randomUUID() });
+    const jwt = createFakeJwt({
+      iss: 'https://external-auth.example.com',
+      aud: 'https://api.example.com',
+      nonce: randomUUID(),
+    });
     const res = await request(app)
       .get(`/projects/${project.id}/oauth2/userinfo`)
       .set('Authorization', 'Bearer ' + jwt);
 
     expect(res).toHaveStatus(401);
+    expect(fetchMock).toHaveBeenCalled();
   });
 
   test('Rejects ambiguous project clients for an external issuer', async () => {

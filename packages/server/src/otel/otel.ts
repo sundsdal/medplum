@@ -223,7 +223,7 @@ export function initOtelHeartbeat(
     );
 
     if (config.heartbeatEnabled !== false && config.queueMetricsIntervalMilliseconds === undefined) {
-      void sampleQueues();
+      sampleQueues();
     }
   };
   heartbeat.addEventListener('heartbeat', otelHeartbeatListener);
@@ -232,7 +232,7 @@ export function initOtelHeartbeat(
     config.queueMetricsIntervalMilliseconds !== undefined &&
     isOtelMetricsEnabled()
   ) {
-    queueMetricsTimer = setInterval(() => void sampleQueues(), config.queueMetricsIntervalMilliseconds);
+    queueMetricsTimer = setInterval(sampleQueues, config.queueMetricsIntervalMilliseconds);
   }
 }
 
