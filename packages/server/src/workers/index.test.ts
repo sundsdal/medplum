@@ -72,6 +72,9 @@ describe('Workers', () => {
     async (enabledWorkers) => {
       const config = await loadTestConfig();
       config.workers = { enabled: enabledWorkers };
+      if (config.backgroundJobs?.backend === 'postgres') {
+        config.backgroundJobs.postgres.maxConnections = 32;
+      }
       initRedis(config);
       await initDatabase(config);
       await seedDatabase(config);
