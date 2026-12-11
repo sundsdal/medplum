@@ -14,6 +14,7 @@ permissions:
 jobs:
   add-to-project:
     name: Add issue to project
+    if: github.repository == 'medplum/medplum'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/add-to-project@f2c1f1fa649a891be84948ea89b5dfba1526ef05 # v2.0.1
