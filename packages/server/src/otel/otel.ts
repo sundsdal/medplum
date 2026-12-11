@@ -202,6 +202,9 @@ export function initOtelHeartbeat(
       polling = false;
     }
   };
+  const scheduleQueueSample = (): void => {
+    sampleQueues().catch((err) => globalLogger.error('Failed to sample queue metrics', { err }));
+  };
   otelHeartbeatListener = () => {
     for (const shardId of shardIdsToCheck) {
       recordShardMetrics(shardId);
@@ -223,7 +226,7 @@ export function initOtelHeartbeat(
     );
 
     if (config.heartbeatEnabled !== false && config.queueMetricsIntervalMilliseconds === undefined) {
-      sampleQueues();
+      scheduleQueueSample();
     }
   };
   heartbeat.addEventListener('heartbeat', otelHeartbeatListener);
@@ -232,7 +235,7 @@ export function initOtelHeartbeat(
     config.queueMetricsIntervalMilliseconds !== undefined &&
     isOtelMetricsEnabled()
   ) {
-    queueMetricsTimer = setInterval(sampleQueues, config.queueMetricsIntervalMilliseconds);
+    queueMetricsTimer = setInterval(scheduleQueueSample, config.queueMetricsIntervalMilliseconds);
   }
 }
 

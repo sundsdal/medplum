@@ -288,6 +288,28 @@ describe('OpenTelemetry', () => {
     }
   });
 
+  test('reports unexpected queue sampling errors and continues sampling', async () => {
+    process.env.OTLP_METRICS_ENDPOINT = 'http://localhost:4318/v1/metrics';
+    vi.useFakeTimers();
+    const errorSpy = vi.spyOn(globalLogger, 'error').mockImplementation(() => undefined);
+    try {
+      initOtelHeartbeat({ queueMetricsIntervalMilliseconds: 1000 });
+      vi.spyOn(subscriptionModule, 'getSubscriptionQueue').mockImplementationOnce(() => {
+        throw new Error('queue unavailable');
+      });
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(errorSpy).toHaveBeenCalledWith('Failed to sample queue metrics', {
+        err: expect.any(Error),
+      });
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(mockSharedQueue?.getJobCounts).toHaveBeenCalledTimes(5);
+    } finally {
+      cleanupOtelHeartbeat();
+      errorSpy.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
   test('heartbeat disabled prevents scheduled queue sampling', async () => {
     process.env.OTLP_METRICS_ENDPOINT = 'http://localhost:4318/v1/metrics';
     vi.useFakeTimers();
